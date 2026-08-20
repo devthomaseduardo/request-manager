@@ -1,49 +1,35 @@
 import bcrypt from 'bcrypt';
 
-import { UserRepository } from '../users/user.repository';
-import type { LoginInput, RegisterInput } from './auth.schema';
+import { prisma } from '../../lib/prisma.js';
+import { AppError } from '../../shared/errors/app-error.js';
 
-export class AuthService {
-  constructor(private readonly userRepository = new UserRepository()) {}
+import type { RegisterInput } from './auth.schema.js';
 
-  async register(data: RegisterInput) {
-    const existingUser = await this.userRepository.findByEmail(data.email);
+export async function registerUser(data: RegisterInput) {
+  const existingUser = await prisma.user.findUnique({
+    where: {
+      email: data.email,
+    },
+  });
 
-    if (existingUser) {
-      throw new Error('EMAIL_ALREADY_EXISTS');
-    }
+  if (existingUser) {
+    throw new AppError('EMAIL_ALREADY_EXISTS', 409, 'A user with this email already exists.');
+  }
 
-    const passwordHash = await bcrypt.hash(data.password, 10);
+  const passwordHash = await bcrypt.hash(data.password, 12);
 
-    return this.userRepository.create({
+  return prisma.user.create({
+    data: {
       name: data.name,
       email: data.email,
       passwordHash,
-    });
-  }
-
-  async login(data: LoginInput) {
-    const user = await this.userRepository.findByEmail(data.email);
-
-    if (!user) {
-      throw new Error('INVALID_CREDENTIALS');
-    }
-
-    const passwordMatches = await bcrypt.compare(data.password, user.passwordHash);
-
-    if (!passwordMatches) {
-      throw new Error('INVALID_CREDENTIALS');
-    }
-
-    return user;
-  }
-
-  async me(userId: string) {
-    const user = await this.userRepository.findById(userId);
-
-    if (!user) {
-      throw new Error('USER_NOT_FOUND');
-    }
-    return user;
-  }
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      createdAt: true,
+    },
+  });
 }
