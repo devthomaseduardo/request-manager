@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum RequestStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+  CANCELLED
+}
+
+enum RequestPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model User {
+  id           String @id @default(uuid())
+  name         String
+  email        String @unique
+  passwordHash String
+  role         Role   @default(USER)
+
+  requests         Request[]        @relation("RequestCreator")
+  assignedRequests Request[]        @relation("RequestAssignee")
+  historyEntries   RequestHistory[] @relation("HistoryActor")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Request {
+  id          String          @id @default(uuid())
+  title       String
+  description String
+  status      RequestStatus   @default(OPEN)
+  priority    RequestPriority @default(MEDIUM)
+
+  createdById  String
+  assignedToId String?
+
+  createdBy  User  @relation("RequestCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  assignedTo User? @relation("RequestAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  history RequestHistory[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  closedAt  DateTime?
+
+  @@index([createdById])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([priority])
+}
+
+model RequestHistory {
+  id String @id @default(uuid())
+
+  requestId String
+  actorId   String
+
+  fromStatus RequestStatus?
+  toStatus   RequestStatus
+  note       String?
+
+  request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  actor   User    @relation("HistoryActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  @@index([requestId])
+  @@index([actorId])
+}
