@@ -5,9 +5,8 @@ services:
     plan: free
     rootDir: backend
     buildCommand: npm ci --include=dev && npm run prisma:generate && npm run build
-    preDeployCommand: npm run prisma:migrate:deploy
     initialDeployHook: npm run seed:admin
-    startCommand: npm start
+    startCommand: npm run prisma:migrate:deploy && npm start
     healthCheckPath: /health
     autoDeployTrigger: commit
     envVars:
@@ -21,9 +20,9 @@ services:
         generateValue: true
       - key: ADMIN_NAME
         value: Admin Request Manager
-      - key: devthomaseduardo@gmail.com
+      - key: ADMIN_EMAIL
         sync: false
-      - key: Eduardo@115249
+      - key: ADMIN_PASSWORD
         sync: false
 
 databases:

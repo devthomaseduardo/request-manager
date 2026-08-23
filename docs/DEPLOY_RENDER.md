@@ -18,7 +18,7 @@ Esse arquivo cria:
 * um PostgreSQL gerenciado;
 * `DATABASE_URL` conectado automaticamente ao banco;
 * `JWT_SECRET` gerado automaticamente;
-* migrations Prisma antes do start da aplicação;
+* migrations Prisma no start da aplicação;
 * admin inicial no primeiro deploy;
 * healthcheck em `/health`.
 
@@ -99,22 +99,16 @@ O build command configurado é:
 npm ci --include=dev && npm run prisma:generate && npm run build
 ```
 
-O pre-deploy command configurado é:
+No plano free, o Render não suporta `preDeployCommand`. Por isso, as migrations rodam no start command antes da API subir:
 
 ```bash
-npm run prisma:migrate:deploy
+npm run prisma:migrate:deploy && npm start
 ```
 
 O hook inicial configurado é:
 
 ```bash
 npm run seed:admin
-```
-
-O start command configurado é:
-
-```bash
-npm start
 ```
 
 Quando o deploy terminar, teste:
