@@ -15,12 +15,13 @@ render.yaml
 Esse arquivo cria:
 
 * um Web Service para a API;
-* um PostgreSQL gerenciado;
-* `DATABASE_URL` conectado automaticamente ao banco;
+* variáveis para conectar a API a um PostgreSQL;
 * `JWT_SECRET` gerado automaticamente;
 * migrations Prisma no start da aplicação;
 * admin inicial no primeiro deploy;
 * healthcheck em `/health`.
+
+O plano gratuito do Render permite apenas um PostgreSQL free ativo por conta. Por isso, este Blueprint não cria banco automaticamente. Você deve informar `DATABASE_URL` manualmente usando um PostgreSQL existente.
 
 ## 1. Antes de hospedar
 
@@ -65,11 +66,10 @@ render.yaml
 
 6. Clique para continuar.
 
-O Render deve mostrar dois recursos:
+O Render deve mostrar um recurso:
 
 ```text
 request-manager-api
-request-manager-db
 ```
 
 ## 4. Variáveis solicitadas
@@ -81,6 +81,7 @@ Preencha:
 ```text
 ADMIN_EMAIL
 ADMIN_PASSWORD
+DATABASE_URL
 ```
 
 Use um e-mail real seu para administrar a API.
@@ -89,7 +90,22 @@ Use uma senha forte. Não use senha de teste em produção.
 
 O `JWT_SECRET` será gerado automaticamente pelo Render.
 
-O `DATABASE_URL` será preenchido automaticamente com a connection string interna do PostgreSQL.
+O `DATABASE_URL` deve receber a connection string do PostgreSQL.
+
+Opções:
+
+* usar o PostgreSQL free que você já tem no Render;
+* usar um PostgreSQL externo, como Neon ou Supabase;
+* apagar o banco free existente no Render e criar outro, se ele não estiver mais em uso.
+
+Para usar um banco existente no Render:
+
+1. Abra o banco no dashboard do Render.
+2. Vá em `Connections`.
+3. Copie a `Internal Database URL`, se a API estiver no Render.
+4. Cole esse valor em `DATABASE_URL`.
+
+Para portfólio e teste, usar o mesmo PostgreSQL free em mais de um projeto é aceitável quando as tabelas não entram em conflito. Para produção real, prefira um banco separado.
 
 ## 5. Primeiro deploy
 
