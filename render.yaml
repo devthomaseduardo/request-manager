@@ -21,9 +21,9 @@ services:
         generateValue: true
       - key: ADMIN_NAME
         value: Admin Request Manager
-      - key: ADMIN_EMAIL
+      - key: devthomaseduardo@gmail.com
         sync: false
-      - key: ADMIN_PASSWORD
+      - key: Eduardo@115249
         sync: false
 
 databases:
