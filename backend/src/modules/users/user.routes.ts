@@ -1,37 +1,42 @@
 import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
 
-import { createUserSchema } from './user.schema';
-import { UserService } from './user.service';
+import { authenticate } from '../../middlewares/authenticate.js';
+import { authorize } from '../../middlewares/authorize.js';
+
+import { UserService } from './user.service.js';
+
+const userParamsSchema = z.object({
+  id: z.string().uuid(),
+});
 
 export async function userRoutes(app: FastifyInstance) {
   const userService = new UserService();
 
-  app.post('/users', async (request, reply) => {
-    const result = createUserSchema.safeParse(request.body);
+  app.addHook('preHandler', authenticate);
 
-    if (!result.success) {
-      return reply.status(400).send({
-        message: 'Dados inválidos',
-        errors: result.error.flatten().fieldErrors,
-      });
-    }
+  app.get('/me', async (request) => {
+    const user = await userService.findById(request.user.sub);
 
-    try {
-      const user = await userService.create(result.data);
+    return {
+      user,
+    };
+  });
 
-      return reply.status(201).send(user);
-    } catch (error) {
-      if (error instanceof Error && error.message === 'E-mail já cadastrado') {
-        return reply.status(409).send({
-          message: error.message,
-        });
-      }
+  app.get('/', { preHandler: authorize(['ADMIN']) }, async () => {
+    const users = await userService.list();
 
-      request.log.error(error);
+    return {
+      users,
+    };
+  });
 
-      return reply.status(500).send({
-        message: 'Erro interno do servidor',
-      });
-    }
+  app.get('/:id', { preHandler: authorize(['ADMIN']) }, async (request) => {
+    const { id } = userParamsSchema.parse(request.params);
+    const user = await userService.findById(id);
+
+    return {
+      user,
+    };
   });
 }

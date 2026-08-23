@@ -6,6 +6,8 @@ import { AppError } from './app-error.js';
 
 export function registerErrorHandler(app: FastifyInstance) {
   app.setErrorHandler((error, request, reply) => {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+
     if (error instanceof ZodError) {
       return reply.status(400).send({
         error: 'VALIDATION_ERROR',
@@ -33,7 +35,7 @@ export function registerErrorHandler(app: FastifyInstance) {
       message: 'An unexpected error occurred.',
 
       ...(env.NODE_ENV === 'development' && {
-        debug: error.message,
+        debug: message,
       }),
     });
   });

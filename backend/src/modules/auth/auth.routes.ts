@@ -1,36 +1,47 @@
 import type { FastifyInstance } from 'fastify';
-import { ZodError } from 'zod';
 
-import { registerSchema } from './auth.schema.js';
-import { registerUser } from './auth.service.js';
+import { authenticate } from '../../middlewares/authenticate.js';
+
+import { loginSchema, registerSchema } from './auth.schema.js';
+import { getAuthenticatedUser, loginUser, registerUser } from './auth.service.js';
 
 export async function authRoutes(app: FastifyInstance) {
   app.post('/register', async (request, reply) => {
-    try {
-      const data = registerSchema.parse(request.body);
+    const data = registerSchema.parse(request.body);
+    const user = await registerUser(data);
 
-      const user = await registerUser(data);
+    return reply.status(201).send({
+      user,
+    });
+  });
 
-      return reply.status(201).send({
-        user,
-      });
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return reply.status(400).send({
-          error: 'VALIDATION_ERROR',
-          message: 'Invalid request data.',
-          details: error.issues,
-        });
-      }
+  app.post('/login', async (request) => {
+    const data = loginSchema.parse(request.body);
+    const user = await loginUser(data);
 
-      if (error instanceof Error && error.message === 'EMAIL_ALREADY_EXISTS') {
-        return reply.status(409).send({
-          error: 'EMAIL_ALREADY_EXISTS',
-          message: 'A user with this email already exists.',
-        });
-      }
+    const token = app.jwt.sign(
+      {
+        sub: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+      {
+        expiresIn: '7d',
+      },
+    );
 
-      throw error;
-    }
+    return {
+      token,
+      user,
+    };
+  });
+
+  app.get('/me', { preHandler: authenticate }, async (request) => {
+    const user = await getAuthenticatedUser(request.user.sub);
+
+    return {
+      user,
+    };
   });
 }

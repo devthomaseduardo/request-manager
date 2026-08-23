@@ -5,7 +5,8 @@ export async function authenticate(request: FastifyRequest, reply: FastifyReply)
     await request.jwtVerify();
   } catch {
     return reply.status(401).send({
-      message: 'Não autorizado',
+      error: 'UNAUTHORIZED',
+      message: 'Authentication required.',
     });
   }
 }

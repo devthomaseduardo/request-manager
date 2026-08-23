@@ -397,16 +397,35 @@ Crie o arquivo `.env`.
 Exemplo:
 
 ```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/request_manager"
-
-JWT_SECRET="development-secret"
-
+NODE_ENV=development
 PORT=3333
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/request_manager"
+JWT_SECRET="change-this-development-secret-with-32-chars"
 ```
 
 Não utilize essas credenciais em produção.
 
 Valores sensíveis devem ser configurados utilizando variáveis de ambiente.
+
+Também existe um arquivo de referência em:
+
+```text
+backend/.env.example
+```
+
+Para criar ou promover um administrador no ambiente local, configure também:
+
+```env
+ADMIN_NAME="Admin"
+ADMIN_EMAIL="admin@example.com"
+ADMIN_PASSWORD="StrongPass123"
+```
+
+E execute:
+
+```bash
+npm run seed:admin
+```
 
 ## Prisma
 
@@ -480,12 +499,21 @@ src/lib/prisma.ts
 
 ## API
 
-A API será organizada por recursos.
+A API está organizada por recursos.
 
-Estrutura prevista:
+Documentação detalhada:
 
 ```text
-/api
+docs/API.md
+docs/POSTMAN.md
+docs/DEPLOY_RENDER.md
+docs/postman/request-manager.postman_collection.json
+docs/postman/request-manager-local.postman_environment.json
+```
+
+Estrutura atual:
+
+```text
 ├── /auth
 ├── /users
 └── /requests
@@ -493,7 +521,7 @@ Estrutura prevista:
 
 ### Autenticação
 
-Fluxos previstos:
+Fluxos implementados:
 
 ```http
 POST /auth/register
@@ -501,30 +529,65 @@ POST /auth/login
 GET  /auth/me
 ```
 
+`POST /auth/register` cria usuários com papel `USER`.
+
+`POST /auth/login` retorna:
+
+```json
+{
+  "token": "jwt-token",
+  "user": {
+    "id": "user-id",
+    "name": "Thomas",
+    "email": "thomas@example.com",
+    "role": "USER"
+  }
+}
+```
+
+Use o token nas rotas protegidas:
+
+```http
+Authorization: Bearer jwt-token
+```
+
+### Usuários
+
+Fluxos implementados:
+
+```http
+GET /users/me
+GET /users
+GET /users/:id
+```
+
+`GET /users` e `GET /users/:id` são rotas administrativas.
+
 ### Solicitações
 
-Fluxos previstos:
+Fluxos implementados:
 
 ```http
 POST   /requests
 GET    /requests
 GET    /requests/:id
 PATCH  /requests/:id
-DELETE /requests/:id
+PATCH  /requests/:id/assign
+PATCH  /requests/:id/status
+GET    /requests/:id/history
 ```
 
-Operações específicas do domínio poderão possuir rotas próprias para evitar atualizações genéricas demais.
+Operações específicas do domínio possuem rotas próprias para evitar atualizações genéricas demais.
 
-Exemplo:
+Filtros disponíveis em `GET /requests`:
 
 ```http
-PATCH /requests/:id/status
-PATCH /requests/:id/assignee
-PATCH /requests/:id/priority
-GET   /requests/:id/history
+GET /requests?status=OPEN
+GET /requests?priority=HIGH
+GET /requests?mine=true
 ```
 
-Isso torna a intenção de cada operação mais explícita.
+Usuários comuns enxergam apenas solicitações criadas por eles ou atribuídas a eles. Administradores enxergam todas.
 
 ## Exemplo de criação de solicitação
 
@@ -544,12 +607,21 @@ Exemplo de resposta:
 
 ```json
 {
-  "id": "request-id",
-  "title": "Erro ao acessar relatório",
-  "description": "O relatório financeiro não está carregando para meu usuário.",
-  "status": "OPEN",
-  "priority": "HIGH",
-  "createdAt": "2026-08-20T20:00:00.000Z"
+  "request": {
+    "id": "request-id",
+    "title": "Erro ao acessar relatório",
+    "description": "O relatório financeiro não está carregando para meu usuário.",
+    "status": "OPEN",
+    "priority": "HIGH",
+    "createdAt": "2026-08-20T20:00:00.000Z",
+    "createdBy": {
+      "id": "user-id",
+      "name": "Thomas",
+      "email": "thomas@example.com",
+      "role": "USER"
+    },
+    "assignedTo": null
+  }
 }
 ```
 
@@ -608,11 +680,23 @@ Alguns cuidados considerados na arquitetura:
 
 ## Estado atual
 
-O projeto está em desenvolvimento.
+O backend possui um MVP funcional.
 
-A base de dados e a modelagem do domínio estão sendo estruturadas antes da implementação completa das rotas.
+Fluxos implementados:
 
-Entidades principais definidas:
+* healthcheck com verificação do PostgreSQL;
+* registro e login;
+* autenticação com JWT;
+* middleware de autorização por papel;
+* listagem e consulta de usuários para admin;
+* criação, listagem, detalhe e atualização permitida de solicitações;
+* atribuição de responsável;
+* mudança de status com histórico;
+* tratamento global de erros;
+* validação com Zod;
+* build TypeScript para `dist`.
+
+Entidades principais:
 
 ```text
 User
@@ -620,26 +704,12 @@ Request
 RequestHistory
 ```
 
-Stack de persistência configurada:
+Próximas melhorias:
 
-```text
-PostgreSQL
-Prisma
-```
-
-Próximas etapas do backend:
-
-* finalizar migrations;
-* configurar Prisma Client;
-* estruturar Fastify;
-* configurar variáveis de ambiente;
-* criar tratamento global de erros;
-* implementar autenticação;
-* implementar autorização;
-* desenvolver módulo de solicitações;
-* implementar histórico de mudanças;
 * criar testes;
-* documentar a API.
+* adicionar Swagger/OpenAPI;
+* adicionar Docker;
+* criar CI com GitHub Actions.
 
 ## Roadmap
 
@@ -652,44 +722,44 @@ Próximas etapas do backend:
 * [x] Usuários
 * [x] Solicitações
 * [x] Histórico de solicitações
-* [ ] Migration definitiva do domínio
+* [x] Migration definitiva do domínio
 
 ### Backend
 
-* [ ] Configuração da aplicação Fastify
-* [ ] Prisma Client
-* [ ] Configuração de ambiente
-* [ ] Tratamento global de erros
-* [ ] Validação com Zod
-* [ ] Logs estruturados
+* [x] Configuração da aplicação Fastify
+* [x] Prisma Client
+* [x] Configuração de ambiente
+* [x] Tratamento global de erros
+* [x] Validação com Zod
+* [x] Logs estruturados
 
 ### Autenticação
 
-* [ ] Registro
-* [ ] Login
-* [ ] Hash de senha
-* [ ] JWT
-* [ ] Middleware de autenticação
-* [ ] Controle de acesso por função
+* [x] Registro
+* [x] Login
+* [x] Hash de senha
+* [x] JWT
+* [x] Middleware de autenticação
+* [x] Controle de acesso por função
 
 ### Solicitações
 
-* [ ] Criar solicitação
-* [ ] Listar solicitações
-* [ ] Buscar solicitação
-* [ ] Atualizar dados permitidos
-* [ ] Atribuir responsável
-* [ ] Alterar prioridade
-* [ ] Alterar status
-* [ ] Cancelar solicitação
-* [ ] Encerrar solicitação
+* [x] Criar solicitação
+* [x] Listar solicitações
+* [x] Buscar solicitação
+* [x] Atualizar dados permitidos
+* [x] Atribuir responsável
+* [x] Alterar prioridade
+* [x] Alterar status
+* [x] Cancelar solicitação
+* [x] Encerrar solicitação
 
 ### Histórico
 
-* [ ] Registrar mudança de status
-* [ ] Registrar responsável pela alteração
-* [ ] Adicionar observações
-* [ ] Consultar histórico por solicitação
+* [x] Registrar mudança de status
+* [x] Registrar responsável pela alteração
+* [x] Adicionar observações
+* [x] Consultar histórico por solicitação
 
 ### Qualidade
 

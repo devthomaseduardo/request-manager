@@ -1,4 +1,4 @@
-import { prisma } from '../../lib/prisma';
+import { prisma } from '../../lib/prisma.js';
 
 type CreateUserRepositoryInput = {
   name: string;
@@ -7,6 +7,22 @@ type CreateUserRepositoryInput = {
 };
 
 export class UserRepository {
+  async findAll() {
+    return prisma.user.findMany({
+      orderBy: {
+        createdAt: 'desc',
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
   async findByEmail(email: string) {
     return prisma.user.findUnique({
       where: {
