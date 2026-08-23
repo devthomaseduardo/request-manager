@@ -102,10 +102,33 @@ Para usar um banco existente no Render:
 
 1. Abra o banco no dashboard do Render.
 2. Vá em `Connections`.
-3. Copie a `Internal Database URL`, se a API estiver no Render.
-4. Cole esse valor em `DATABASE_URL`.
+3. Copie a `External Database URL`.
+4. Adicione um schema exclusivo para este projeto.
+5. Cole esse valor em `DATABASE_URL`.
+
+Exemplo sem query string:
+
+```text
+postgresql://usuario:senha@host/auditor_contatos?schema=request_manager
+```
+
+Exemplo se a URL já tiver query string:
+
+```text
+postgresql://usuario:senha@host/auditor_contatos?sslmode=require&schema=request_manager
+```
+
+Não use o schema `public` do banco `auditor_contatos`, porque ele já contém tabelas do outro projeto e o Prisma retorna `P3005`.
 
 Para portfólio e teste, usar o mesmo PostgreSQL free em mais de um projeto é aceitável quando as tabelas não entram em conflito. Para produção real, prefira um banco separado.
+
+Se aparecer este erro:
+
+```text
+P3005 The database schema is not empty
+```
+
+isso significa que a API está apontando para um schema que já possui tabelas. Corrija `DATABASE_URL` adicionando `?schema=request_manager` ou use um banco vazio.
 
 ## 5. Primeiro deploy
 
