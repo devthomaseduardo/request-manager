@@ -69,7 +69,7 @@ Exemplos completos de pedido e resposta: [docs/API.md](docs/API.md). Postman: [d
 Precisa de Node 22 e PostgreSQL (ou Docker).
 
 ```bash
-docker compose up -d          # PostgreSQL local
+docker compose up -d db       # só o PostgreSQL (o serviço api sobe a API em contêiner)
 cd backend
 cp .env.example .env          # DATABASE_URL, JWT_SECRET (32+ caracteres), PORT
 npm install
