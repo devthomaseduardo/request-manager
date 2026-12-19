@@ -45,6 +45,14 @@ type RequestWithRelations = Prisma.RequestGetPayload<{
   include: typeof requestDetailInclude;
 }>;
 
+export const allowedStatusTransitions: Record<RequestStatus, readonly RequestStatus[]> = {
+  OPEN: ['IN_PROGRESS', 'CANCELLED'],
+  IN_PROGRESS: ['RESOLVED', 'OPEN', 'CANCELLED'],
+  RESOLVED: ['CLOSED', 'IN_PROGRESS'],
+  CLOSED: [],
+  CANCELLED: [],
+};
+
 export class RequestService {
   async list(query: ListRequestsQuery, actor: AuthenticatedUser) {
     const where: Prisma.RequestWhereInput = {};
@@ -185,6 +193,21 @@ export class RequestService {
 
     if (request.status === data.status) {
       throw new AppError('REQUEST_STATUS_UNCHANGED', 409, 'Request already has this status.');
+    }
+
+    const allowedNextStatuses = allowedStatusTransitions[request.status];
+
+    if (!allowedNextStatuses.includes(data.status)) {
+      throw new AppError(
+        'INVALID_STATUS_TRANSITION',
+        409,
+        `Request cannot move from ${request.status} to ${data.status}.`,
+        {
+          from: request.status,
+          to: data.status,
+          allowed: allowedNextStatuses,
+        },
+      );
     }
 
     const closedAt = this.isFinalStatus(data.status) ? new Date() : null;

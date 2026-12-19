@@ -13,7 +13,7 @@ Foi feito como projeto de portfólio de backend, com foco em regras de negócio,
 - **Solicitações.** Título, descrição, prioridade (`LOW`, `MEDIUM`, `HIGH`, `URGENT`), situação (`OPEN`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`, `CANCELLED`), autor e responsável opcional.
 - **Quem vê o quê.** O usuário comum só vê o que criou ou o que está com ele. O administrador vê tudo e pode filtrar por situação, prioridade e "só as minhas".
 - **Edição.** O autor ou o administrador podem mudar título, descrição e prioridade. Solicitações `CLOSED` ou `CANCELLED` ficam travadas.
-- **Situação e histórico.** Só o administrador muda a situação. Cada mudança grava uma linha em `RequestHistory` na mesma transação, e `closedAt` é preenchido ao fechar ou cancelar.
+- **Situação e histórico.** Só o administrador muda a situação, e só pelas transições permitidas (abaixo). Cada mudança grava uma linha em `RequestHistory` na mesma transação, e `closedAt` é preenchido ao fechar ou cancelar.
 - **Erros padronizados.** Erros de negócio (`AppError`) e de validação (Zod) saem no mesmo formato.
 - **Documentação.** Swagger em `/docs` e coleção do Postman em `docs/postman/`.
 
@@ -44,6 +44,18 @@ Modelo de dados (`backend/prisma/schema.prisma`):
 | `User` | nome, e-mail único, hash da senha, papel |
 | `Request` | título, descrição, situação, prioridade, autor, responsável, `closedAt` |
 | `RequestHistory` | solicitação, quem agiu, situação anterior, situação nova, observação |
+
+## Fluxo de situação
+
+| De | Pode ir para |
+| :--- | :--- |
+| `OPEN` | `IN_PROGRESS`, `CANCELLED` |
+| `IN_PROGRESS` | `RESOLVED`, `OPEN`, `CANCELLED` |
+| `RESOLVED` | `CLOSED`, `IN_PROGRESS` |
+| `CLOSED` | nenhuma (final) |
+| `CANCELLED` | nenhuma (final) |
+
+Qualquer outra mudança responde `409` com `INVALID_STATUS_TRANSITION` e a lista do que é permitido. O mapa fica em `allowedStatusTransitions`, em `backend/src/modules/requests/request.service.ts`.
 
 ## Rotas
 
@@ -86,19 +98,17 @@ Tecnologias: Node 22, TypeScript, Fastify 5, Prisma 7 com `@prisma/adapter-pg`, 
 
 ## O que ele não faz
 
-- **Não segue um fluxo de situação.** O administrador pode ir de qualquer situação para qualquer outra, inclusive reabrir `CLOSED` como `OPEN` ou fechar sem passar por `RESOLVED`.
 - **Não registra troca de responsável no histórico.** Só mudanças de situação entram em `RequestHistory`.
 - **Não pagina listas.** `GET /requests` devolve tudo de uma vez.
 - **Não tem limite de tentativas no login** nem forma de invalidar um token antes de 7 dias.
 - **Não tem comentários, anexos nem notificações** nas solicitações.
-- **Tem poucos testes.** São 7 testes: validação do cadastro, healthcheck e quem pode escolher responsável ao criar. As outras regras de negócio não têm teste.
+- **Tem poucos testes de permissão.** Os testes cobrem validação do cadastro, healthcheck, quem pode escolher responsável ao criar e todas as transições de situação. Leitura, edição e as outras permissões ainda não têm teste.
 - **Não tem frontend.** A pasta `frontend/` citada no README antigo não existe.
 
 ## Planos atuais
 
 Cada item tem uma issue aberta.
 
-- Fluxo de situação com transições permitidas.
 - A troca de responsável entra no histórico.
 - Testes das regras de negócio e das permissões.
 - Paginação e busca em `GET /requests`.
