@@ -73,6 +73,7 @@ docker compose up -d db       # só o PostgreSQL (o serviço api sobe a API em c
 cd backend
 cp .env.example .env          # DATABASE_URL, JWT_SECRET (32+ caracteres), PORT
 npm install
+npm run prisma:generate       # gera o cliente Prisma em src/generated (fora do Git)
 npx prisma migrate deploy
 npm run dev                   # http://localhost:3333/docs
 ```
@@ -103,7 +104,6 @@ Cada item tem uma issue aberta.
 - Testes das regras de negócio e das permissões.
 - Paginação e busca em `GET /requests`.
 - Limite de tentativas no login.
-- Limpar o repositório: cliente Prisma gerado, arquivos `.vscode/.advpl`, `package.json` duplicado na raiz e as três cópias das skills de IA.
 
 ## Planos futuros
 
