@@ -231,6 +231,8 @@ URGENT
 
 Cria uma solicitação.
 
+Só o administrador pode mandar `assignedToId` para já criar com responsável. Se um usuário comum mandar esse campo, a resposta é `403` com `FORBIDDEN` e nada é criado.
+
 Body:
 
 ```json
