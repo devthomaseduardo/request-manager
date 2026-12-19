@@ -88,11 +88,10 @@ Tecnologias: Node 22, TypeScript, Fastify 5, Prisma 7 com `@prisma/adapter-pg`, 
 
 - **Não segue um fluxo de situação.** O administrador pode ir de qualquer situação para qualquer outra, inclusive reabrir `CLOSED` como `OPEN` ou fechar sem passar por `RESOLVED`.
 - **Não registra troca de responsável no histórico.** Só mudanças de situação entram em `RequestHistory`.
-- **Não impede o usuário comum de escolher responsável ao criar.** A rota de atribuir é só de admin, mas `POST /requests` aceita `assignedToId` de qualquer pessoa logada.
 - **Não pagina listas.** `GET /requests` devolve tudo de uma vez.
 - **Não tem limite de tentativas no login** nem forma de invalidar um token antes de 7 dias.
 - **Não tem comentários, anexos nem notificações** nas solicitações.
-- **Tem poucos testes.** São 4 testes (validação do cadastro e healthcheck). As regras de negócio não têm teste.
+- **Tem poucos testes.** São 7 testes: validação do cadastro, healthcheck e quem pode escolher responsável ao criar. As outras regras de negócio não têm teste.
 - **Não tem frontend.** A pasta `frontend/` citada no README antigo não existe.
 
 ## Planos atuais
@@ -100,7 +99,7 @@ Tecnologias: Node 22, TypeScript, Fastify 5, Prisma 7 com `@prisma/adapter-pg`, 
 Cada item tem uma issue aberta.
 
 - Fluxo de situação com transições permitidas.
-- Só o administrador escolhe responsável, também na criação, e a troca entra no histórico.
+- A troca de responsável entra no histórico.
 - Testes das regras de negócio e das permissões.
 - Paginação e busca em `GET /requests`.
 - Limite de tentativas no login.

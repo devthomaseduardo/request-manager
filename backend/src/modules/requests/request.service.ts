@@ -74,6 +74,7 @@ export class RequestService {
 
   async create(data: CreateRequestInput, actor: AuthenticatedUser) {
     if (data.assignedToId) {
+      this.ensureAdmin(actor);
       await this.ensureUserExists(data.assignedToId);
     }
 
