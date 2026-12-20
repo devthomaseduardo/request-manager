@@ -20,6 +20,9 @@ export function registerErrorHandler(app: FastifyInstance) {
       return reply.status(error.statusCode).send({
         error: error.code,
         message: error.message,
+        ...(error.details && {
+          details: error.details,
+        }),
       });
     }
 

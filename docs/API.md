@@ -442,6 +442,30 @@ Resposta `200`:
 
 Quando o status for `CLOSED` ou `CANCELLED`, `closedAt` recebe a data de encerramento.
 
+Transições permitidas:
+
+| De | Pode ir para |
+| :--- | :--- |
+| `OPEN` | `IN_PROGRESS`, `CANCELLED` |
+| `IN_PROGRESS` | `RESOLVED`, `OPEN`, `CANCELLED` |
+| `RESOLVED` | `CLOSED`, `IN_PROGRESS` |
+| `CLOSED` | nenhuma |
+| `CANCELLED` | nenhuma |
+
+Mudar para a mesma situação responde `409` com `REQUEST_STATUS_UNCHANGED`. Qualquer transição fora da tabela responde `409`:
+
+```json
+{
+  "error": "INVALID_STATUS_TRANSITION",
+  "message": "Request cannot move from OPEN to CLOSED.",
+  "details": {
+    "from": "OPEN",
+    "to": "CLOSED",
+    "allowed": ["IN_PROGRESS", "CANCELLED"]
+  }
+}
+```
+
 ### GET /requests/:id/history
 
 Lista o histórico da solicitação.
